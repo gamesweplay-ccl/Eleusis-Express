@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eleusis Express - Multiplayer</title>
+    <style>
+        :root {
+            --primary: #5e35b1;
+            --secondary: #3949ab;
+            --accent: #7c4dff;
+            --text: #e8eaf6;
+            --background: #121212;
+            --card-red: #ef5350;
+            --card-black: #424242;
+            --valid: #66bb6a;
+            --invalid: #ef5350;
+            --mainline-bg: rgba(76, 175, 80, 0.1);
+            --sideline-bg: rgba(239, 83, 80, 0.1);
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            padding: 15px 0;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+        }
+
+        .subtitle {
+            font-style: italic;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+
+        /* Setup Screen */
+        .setup-screen {
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .player-count-selector {
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .player-count-btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+            min-width: 80px;
+        }
+
+        .player-count-btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .player-count-btn.selected {
+            background: var(--primary);
+            box-shadow: 0 0 0 2px var(--accent);
+        }
+
+        .start-btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .start-btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Game Board */
+        .game-board {
+            display: none;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+        }
+
+        .play-area {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .card-area {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 15px;
+            min-height: 120px;
+        }
+
+        .mainline {
+            background: var(--mainline-bg);
+            border: 1px dashed rgba(76, 175, 80, 0.5);
+            margin-bottom: 15px;
+        }
+
+        .sideline {
+            background: var(--sideline-bg);
+            border: 1px dashed rgba(239, 83, 80, 0.5);
+            overflow-x: auto; 
+            padding-bottom: 10px; 
+        }
+
+        .card-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .card {
+            width: 60px;
+            height: 90px;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+            flex-shrink: 0; 
+        }
+
+        .card.red {
+            background: white;
+            color: var(--card-red);
+            border: 2px solid var(--card-red);
+        }
+
+        .card.black {
+            background: white;
+            color: var(--card-black);
+            border: 2px solid var(--card-black);
+        }
+
+        .card-value {
+            font-size: 1.2rem;
+            align-self: flex-start;
+        }
+
+        .card-suit {
+            font-size: 1.8rem;
+            align-self: center;
+        }
+
+        .card-corner {
+            font-size: 0.8rem;
+            position: absolute;
+        }
+
+        .top-left {
+            top: 3px;
+            left: 5px;
+        }
+
+        .bottom-right {
+            bottom: 3px;
+            right: 5px;
+            transform: rotate(180deg);
+        }
+
+        .starter-card {
+            border: 2px solid gold;
+            box-shadow: 0 0 10px gold;
+        }
+
+        .player-hand {
+            margin-top: 20px;
+        }
+
+        .player-hand .card {
+            margin: 0 5px 10px 0;
+        }
+
+        .player-info {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(94, 53, 177, 0.3);
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .current-player {
+            box-shadow: 0 0 0 2px var(--accent);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hint-area {
+            background: rgba(57, 73, 171, 0.3);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            border-left: 4px solid var(--accent);
+        }
+
+        .game-log {
+            flex: 1;
+            overflow-y: auto; 
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            max-height: 600px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Sideline Stack - Updated for better layout */
+        #sideline-stacks {
+            display: flex; 
+            flex-wrap: nowrap; 
+            gap: 20px; 
+            padding-left: 5px; 
+            height: 120px; 
+            align-items: flex-start; 
+        }
+
+        .sideline-stack {
+            display: flex;
+            flex-direction: column; 
+            align-items: flex-start; 
+            position: relative;
+            min-width: 70px; 
+        }
+
+        .sideline-card {
+            position: relative;
+            margin-top: -70px; 
+            transition: all 0.3s;
+        }
+        .sideline-card:first-child {
+            margin-top: 0; 
+        }
+
+        .sideline-card:hover {
+            transform: translateY(-5px);
+            z-index: 10;
+        }
+
+        /* Selected Cards */
+        .card.selected {
+            transform: translateY(-10px);
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        /* Play Controls */
+        .play-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .play-btn {
+            padding: 8px 15px;
+            font-size: 0.9rem;
+        }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+            padding: 20px; 
+        }
+
+        .modal-content {
+            background: var(--background);
+            padding: 30px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 2px solid var(--accent);
+            text-align: center; 
+        }
+
+        .rule-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .rule-option {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: left; 
+        }
+
+        .rule-option:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .rule-option.selected {
+            background: var(--primary);
+            box-shadow: 0 0 0 2px var(--accent);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px; 
+        }
+
+        /* Game Over Modal specific styling */
+        #game-over-modal .modal-content h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        #game-over-modal .modal-content p {
+            font-size: 1.1rem;
+            line-height: 1.5;
+        }
+
+        #game-over-modal .modal-content strong {
+            color: var(--accent);
+        }
+
+        .score-board {
+            margin-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            padding-top: 15px;
+            text-align: left;
+        }
+
+        .score-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px dotted rgba(255, 255, 255, 0.1);
+        }
+
+        .score-item:last-child {
+            border-bottom: none;
+        }
+
+        .score-item span:first-child {
+            font-weight: bold;
+        }
+        .score-item span:last-child {
+            color: var(--accent);
+        }
+
+        /* Rules Modal Styles */
+        .rules-modal .modal-content {
+            max-width: 800px;
+            text-align: left;
+            padding: 30px;
+        }
+
+        .rules-list {
+            margin: 20px 0;
+            padding-left: 20px;
+        }
+
+        .rules-list li {
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .rule-example {
+            font-style: italic;
+            color: var(--accent);
+            margin-top: 5px;
+            padding-left: 15px;
+            border-left: 2px solid var(--accent);
+        }
+
+        .show-rules-btn {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            margin-top: 20px;
+            transition: all 0.3s;
+        }
+
+        .show-rules-btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .game-board {
+                grid-template-columns: 1fr;
+            }
+            
+            .card {
+                width: 50px;
+                height: 75px;
+                font-size: 0.9rem;
+            }
+            
+            .card-suit {
+                font-size: 1.4rem;
+            }
+
+            .modal-content {
+                width: 95%;
+                padding: 20px;
+            }
+
+            .modal-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>Eleusis Express</h1>
+            <div class="subtitle">Discover Nature's Secret Rule</div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="setup-screen" id="setup-screen">
+            <h2>Select Number of Researchers</h2>
+            <p>Choose how many players will be trying to discover the rule (1-6 researchers + Nature)</p>
+            
+            <div class="player-count-selector">
+                <button class="player-count-btn" data-players="2">1 Researcher</button>
+                <button class="player-count-btn" data-players="3">2 Researchers</button>
+                <button class="player-count-btn selected" data-players="4">3 Researchers</button>
+                <button class="player-count-btn" data-players="5">4 Researchers</button>
+                <button class="player-count-btn" data-players="6">5 Researchers</button>
+                <button class="player-count-btn" data-players="7">6 Researchers</button>
+            </div>
+            
+            <button class="start-btn" id="start-btn">Begin the Experiment</button>
+            <button class="show-rules-btn" id="show-rules-btn">Rules to Play</button>
+        </div>
+
+        <div class="game-board" id="game-board">
+            <div class="play-area">
+                <div class="player-info current-player" id="player-info">
+                    <span>Your turn: <strong id="player-name">Researcher 1</strong></span>
+                    <span>Cards left: <strong id="cards-left">12</strong></span>
+                </div>
+                
+                <div class="card-area mainline" id="mainline">
+                    <h3>Mainline (Correct Plays)</h3>
+                    <div class="card-row" id="mainline-cards"></div>
+                </div>
+                
+                <div class="card-area sideline" id="sideline">
+                    <h3>Sideline (Incorrect Plays)</h3>
+                    <div id="sideline-stacks"></div>
+                </div>
+                
+                <div class="player-hand" id="player-hand">
+                    <h3>Your Hand</h3>
+                    <div class="card-row" id="hand-cards"></div>
+                    <div class="play-controls" id="play-controls" style="display: none;">
+                        <button class="btn play-btn" id="play-selected-btn">Play Selected (0)</button>
+                        <button class="btn play-btn" id="clear-selection-btn">Clear Selection</button>
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <button class="btn" id="no-play-btn">Declare No Valid Play</button>
+                    <button class="btn" id="guess-rule-btn">Guess the Rule</button>
+                </div>
+            </div>
+            
+            <div class="sidebar">
+                <div class="hint-area" id="hint-area">
+                    <h3>Nature's Hint</h3>
+                    <p id="hint-text">The rule involves card colors</p>
+                </div>
+                
+                <div class="game-log" id="game-log">
+                    <h3>Experiment Log</h3>
+                    <div id="log-entries"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div class="modal rules-modal" id="rules-modal">
+        <div class="modal-content">
+            <h2>Rules to Play Eleusis Express</h2>
+            
+            <h3>Game Objective</h3>
+            <p>Discover Nature's secret rule by observing which cards can be played on the mainline (correct plays) and which end up in the sideline (incorrect plays).</p>
+            
+            <h3>Game Setup</h3>
+            <ul class="rules-list">
+                <li>1 researcher (you) vs Nature by default, or add more researchers</li>
+                <li>Each researcher starts with 12 cards</li>
+                <li>Nature selects a secret rule from 5 possible patterns</li>
+            </ul>
+            
+            <h3>Gameplay</h3>
+            <ul class="rules-list">
+                <li>On your turn, select 1-5 cards from your hand to play</li>
+                <li>Click "Play Selected" to attempt playing them to the mainline</li>
+                <li>If all cards follow the secret rule, they stay on the mainline</li>
+                <li>If any card breaks the rule, the whole group moves to the sideline</li>
+                <li>When you play incorrectly, you draw penalty cards equal to cards played</li>
+            </ul>
+            
+            <h3>Special Actions</h3>
+            <ul class="rules-list">
+                <li><strong>Declare No Valid Play:</strong> If you believe you can't play any card from your hand
+                    <div class="rule-example">If correct: You earn the right to guess and your hand is reshuffled (minus 1 card)</div>
+                    <div class="rule-example">If wrong: Nature plays a valid card from your hand and you draw a penalty</div>
+                </li>
+                <li><strong>Guess the Rule:</strong> Available after making a correct play or correct "no play" declaration
+                    <div class="rule-example">Correct guess: You win immediately</div>
+                    <div class="rule-example">Wrong guess: You draw a penalty card</div>
+                </li>
+            </ul>
+            
+            <h3>Winning Conditions</h3>
+            <ul class="rules-list">
+                <li>Correctly guess Nature's secret rule</li>
+                <li>Play all cards from your hand (empty your hand)</li>
+            </ul>
+            
+            <h3>Scoring</h3>
+            <ul class="rules-list">
+                <li>Base score: 12 minus cards left in hand</li>
+                <li>+6 bonus for winning by correct rule guess</li>
+                <li>+3 bonus for winning by emptying your hand</li>
+                <li>Nature scores equal to the highest player score</li>
+            </ul>
+            
+            <div class="modal-buttons">
+                <button class="btn" id="close-rules-btn">Got It!</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="rule-guess-modal">
+        <div class="modal-content">
+            <h2>Guess Nature's Secret Rule</h2>
+            <p>Select what you think the rule might be:</p>
+            
+            <div class="rule-options" id="rule-options">
+            </div>
+            
+            <div class="modal-buttons">
+                <button class="btn" id="cancel-guess">Cancel</button>
+                <button class="btn" id="submit-guess">Submit Guess</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="game-over-modal">
+        <div class="modal-content">
+            <h2 id="game-over-title"></h2>
+            <p id="game-over-message"></p>
+            <p>The secret rule was: <strong id="revealed-rule-description"></strong></p>
+            <div class="score-board" id="score-board">
+                <h3>Final Scores</h3>
+                </div>
+            <div class="modal-buttons">
+                <button class="btn" id="restart-game-btn">Restart Experiment</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game State - Reset this object for a new game
+        let gameState = {
+            players: [],
+            currentPlayer: 0,
+            mainline: [], // Standardized to lowercase 'l'
+            sidelineStacks: [], // Array of arrays for each incorrect play group
+            deck: [], // Standardized to 'deck' from 'stock'
+            rule: null,
+            hint: "",
+            gameOver: false,
+            numPlayers: 4, // Default to 3 researchers + Nature
+            initialHandSize: 12, // New: To track initial hand size for no-play rule (global, used as starting point)
+            suits: ['hearts', 'diamonds', 'clubs', 'spades'],
+            values: ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'],
+            suitSymbols: {
+                hearts: '♥',
+                diamonds: '♦',
+                clubs: '♣',
+                spades: '♠'
+            },
+            selectedCards: [] // Track selected cards in hand
+        };
+
+        // Rule Definitions (No changes to rules logic themselves)
+        const rules = [
+            {
+                name: "Alternate Colors",
+                description: "Alternate between red and black cards",
+                hint: "The rule involves card colors",
+                validate: (lastCard, newCard) => {
+                    const lastColor = ['hearts', 'diamonds'].includes(lastCard.suit) ? 'red' : 'black';
+                    const newColor = ['hearts', 'diamonds'].includes(newCard.suit) ? 'red' : 'black';
+                    return lastColor !== newColor;
+                }
+            },
+            {
+                name: "Suit Sequence",
+                description: "Follow the sequence: hearts → diamonds → clubs → spades",
+                hint: "The rule involves suit progression",
+                validate: (lastCard, newCard) => {
+                    const sequence = ['hearts', 'diamonds', 'clubs', 'spades'];
+                    const lastIndex = sequence.indexOf(lastCard.suit);
+                    const nextIndex = (lastIndex + 1) % 4;
+                    return newCard.suit === sequence[nextIndex];
+                }
+            },
+            {
+                name: "Same or Higher Value",
+                description: "Play a card of the same suit or higher value",
+                hint: "The rule involves card values or suits",
+                validate: (lastCard, newCard) => {
+                    const valueOrder = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+                    const lastValue = valueOrder.indexOf(lastCard.value);
+                    const newValue = valueOrder.indexOf(newCard.value);
+                    return newCard.suit === lastCard.suit || newValue >= lastValue;
+                }
+            },
+            {
+                name: "Opposite Color Parity",
+                description: "If last card is odd (A,3,5,7,9,J,K), play red. If even, play black",
+                hint: "The rule connects card parity to color",
+                validate: (lastCard, newCard) => {
+                    const oddValues = ['A', '3', '5', '7', '9', 'J', 'K'];
+                    const isOdd = oddValues.includes(lastCard.value);
+                    const isRed = ['hearts', 'diamonds'].includes(newCard.suit);
+                    return isOdd ? isRed : !isRed;
+                }
+            },
+            {
+                name: "Three Red Then Three Black",
+                description: "The cards must follow this pattern: three red, then three black, repeating",
+                hint: "The rule involves color patterns",
+                validate: (lastCard, newCard) => {
+                    let consecutive = 0; 
+                    if (gameState.mainline.length === 0) { 
+                        return true; 
+                    }
+
+                    const relevantMainline = gameState.mainline.slice(0); 
+                    let lastKnownCard = relevantMainline[relevantMainline.length - 1];
+                    let currentColor = ['hearts', 'diamonds'].includes(lastKnownCard.suit) ? 'red' : 'black';
+                    consecutive = 1; 
+
+                    for (let i = relevantMainline.length - 2; i >= 0; i--) {
+                        const card = relevantMainline[i];
+                        const color = ['hearts', 'diamonds'].includes(card.suit) ? 'red' : 'black';
+                        if (color === currentColor) {
+                            consecutive++;
+                        } else {
+                            break; 
+                        }
+                    }
+                    
+                    const newCardColor = ['hearts', 'diamonds'].includes(newCard.suit) ? 'red' : 'black';
+                    
+                    if (consecutive >= 3) {
+                        return newCardColor !== currentColor; 
+                    } else {
+                        return newCardColor === currentColor; 
+                    }
+                }
+            }
+        ];
+
+        // Wrong options for multiple choice
+        const wrongOptions = [
+            { name: "Alternate Suits", description: "Play a card of a different suit than the last" },
+            { name: "Higher Value Only", description: "Play a card with higher value than the last" },
+            { name: "Same Color", description: "Play a card of the same color as the last" },
+            { name: "Royalty Sequence", description: "Follow the sequence: Jack → Queen → King → Ace" },
+            { name: "Prime Numbers", description: "Play cards with prime-numbered values (2,3,5,7,J,K)" },
+            { name: "Even Numbers Only", description: "Only play cards with even values (2,4,6,8,10,Q)" },
+            { name: "Black Suit First", description: "Always play a black suit before a red suit" },
+            { name: "Sum of Values is Odd", description: "The sum of the last card's value and the new card's value must be odd." },
+            { name: "Matching Suit or Value", description: "Play a card that matches either the suit or the value of the last card." }
+        ];
+
+        // Placeholder for Nature's logic - crucial for checkRule and revealRule
+        // This object needs to be defined BEFORE it's used in functions like playSelectedCards
+        const nature = {
+            checkRule: (mainline, newCard) => {
+                if (mainline.length === 0) {
+                    return true; // First card can always be played (starter card is handled outside this)
+                }
+                const lastCard = mainline[mainline.length - 1];
+                return gameState.rule.validate(lastCard, newCard);
+            },
+            revealRule: () => {
+                return gameState.rule.description;
+            }
+        };
+
+
+        // Initialize the game
+        function initGame() {
+            console.log("initGame: Resetting game state.");
+            gameState = {
+                players: [],
+                currentPlayer: 0,
+                mainline: [], 
+                sidelineStacks: [],
+                deck: [], 
+                rule: null,
+                hint: "",
+                gameOver: false,
+                numPlayers: 4, 
+                initialHandSize: 12, 
+                suits: ['hearts', 'diamonds', 'clubs', 'spades'],
+                values: ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'],
+                suitSymbols: {
+                    hearts: '♥',
+                    diamonds: '♦',
+                    clubs: '♣',
+                    spades: '♠'
+                },
+                selectedCards: []
+            };
+
+            document.getElementById('log-entries').innerHTML = '';
+            setupEventListeners(); 
+            
+            document.getElementById('setup-screen').style.display = 'block';
+            document.getElementById('game-board').style.display = 'none';
+            document.getElementById('rule-guess-modal').style.display = 'none'; 
+            document.getElementById('game-over-modal').style.display = 'none'; 
+            document.getElementById('show-rules-btn').addEventListener('click', showRulesModal);
+            document.getElementById('close-rules-btn').addEventListener('click', hideRulesModal);
+
+
+            document.querySelectorAll('.player-count-btn').forEach(b => b.classList.remove('selected'));
+            document.querySelector('.player-count-btn[data-players="4"]').classList.add('selected'); 
+
+            document.getElementById('guess-rule-btn').disabled = true; // Guess rule starts disabled
+        }
+        function showRulesModal() {
+    document.getElementById('rules-modal').style.display = 'flex';
+}
+
+function hideRulesModal() {
+    document.getElementById('rules-modal').style.display = 'none';
+}
+
+        function setupEventListeners() {
+            const startBtn = document.getElementById('start-btn');
+            startBtn.removeEventListener('click', startGame);
+            startBtn.addEventListener('click', startGame);
+
+            document.querySelectorAll('.player-count-btn').forEach(btn => {
+                btn.removeEventListener('click', handlePlayerCountSelection);
+                btn.addEventListener('click', handlePlayerCountSelection);
+            });
+
+            const noPlayBtn = document.getElementById('no-play-btn');
+            noPlayBtn.removeEventListener('click', declareNoPlay);
+            noPlayBtn.addEventListener('click', declareNoPlay);
+
+            const guessRuleBtn = document.getElementById('guess-rule-btn');
+            guessRuleBtn.removeEventListener('click', showRuleGuessModal);
+            guessRuleBtn.addEventListener('click', showRuleGuessModal); 
+            
+            const cancelGuessBtn = document.getElementById('cancel-guess');
+            cancelGuessBtn.removeEventListener('click', hideRuleGuessModal);
+            cancelGuessBtn.addEventListener('click', hideRuleGuessModal);
+
+            const submitGuessBtn = document.getElementById('submit-guess');
+            submitGuessBtn.removeEventListener('click', submitRuleGuess);
+            submitGuessBtn.addEventListener('click', submitRuleGuess); 
+            
+            const playSelectedBtn = document.getElementById('play-selected-btn');
+            playSelectedBtn.removeEventListener('click', playSelectedCards);
+            playSelectedBtn.addEventListener('click', playSelectedCards);
+
+            const clearSelectionBtn = document.getElementById('clear-selection-btn');
+            clearSelectionBtn.removeEventListener('click', clearSelection);
+            clearSelectionBtn.addEventListener('click', clearSelection);
+
+            const restartGameBtn = document.getElementById('restart-game-btn');
+            restartGameBtn.removeEventListener('click', restartGame);
+            restartGameBtn.addEventListener('click', restartGame);
+
+            console.log("setupEventListeners: All core listeners re-attached.");
+        }
+
+        function handlePlayerCountSelection(event) {
+            document.querySelectorAll('.player-count-btn').forEach(b => b.classList.remove('selected'));
+            event.target.classList.add('selected');
+            gameState.numPlayers = parseInt(event.target.dataset.players);
+        }
+
+        function startGame() {
+            console.log("startGame: Initializing game elements.");
+            document.getElementById('setup-screen').style.display = 'none';
+            document.getElementById('game-board').style.display = 'grid';
+            
+            gameState.players = [];
+            
+            gameState.players.push({
+                name: "Nature",
+                isNature: true,
+                hand: [],
+                score: 0, 
+                currentHandSize: 0,
+                canGuess: false 
+            });
+            
+            const researcherCount = gameState.numPlayers - 1;
+            for (let i = 0; i < researcherCount; i++) {
+                gameState.players.push({
+                    name: `Researcher ${i+1}`,
+                    isNature: false,
+                    hand: [],
+                    score: 0, 
+                    currentHandSize: gameState.initialHandSize,
+                    canGuess: false 
+                });
+            }
+            
+            gameState.deck = [];
+            const numDecks = researcherCount > 4 ? 3 : 2; 
+            for (let i = 0; i < numDecks; i++) {
+                for (const suit of gameState.suits) {
+                    for (const value of gameState.values) {
+                        gameState.deck.push({ suit, value });
+                    }
+                }
+            }
+            shuffleDeck(gameState.deck);
+            
+            for (let i = 1; i < gameState.players.length; i++) {
+                gameState.players[i].hand = gameState.deck.splice(0, gameState.initialHandSize); 
+            }
+            
+            selectRandomRule(); 
+            
+            gameState.mainline = [dealCard()]; // Deal initial starter card from the deck
+            gameState.sidelineStacks = [];
+            gameState.currentPlayer = 1; 
+            gameState.selectedCards = [];
+            gameState.gameOver = false; 
+            
+            updateGameUI();
+            updatePlayControls(); // Call this here to ensure correct initial state of play controls
+            
+            console.log("Game Started. gameState.gameOver:", gameState.gameOver);
+            addLogEntry("Experiment begun. Nature has set a secret rule."); 
+            addLogEntry(`${gameState.players[gameState.currentPlayer].name}, it's your turn.`);
+        }
+
+        function shuffleDeck(deck) {
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+        }
+
+        function selectRandomRule() {
+            gameState.rule = rules[Math.floor(Math.random() * rules.length)];
+            gameState.hint = gameState.rule.hint; 
+        }
+
+        function updateGameUI() {
+            const mainlineEl = document.getElementById('mainline-cards');
+            mainlineEl.innerHTML = '';
+            
+            gameState.mainline.forEach((card, index) => { 
+                const cardEl = createCardElement(card);
+                if (index === 0) {
+                    cardEl.classList.add('starter-card'); 
+                    cardEl.title = "Starter card from Nature";
+                }
+                mainlineEl.appendChild(cardEl);
+            });
+            
+            const sidelineEl = document.getElementById('sideline-stacks');
+            sidelineEl.innerHTML = '';
+            
+            gameState.sidelineStacks.forEach((stack, stackIndex) => { 
+                const stackEl = document.createElement('div');
+                stackEl.className = 'sideline-stack';
+                
+                stack.forEach((card, cardIndex) => {
+                    const cardEl = createCardElement(card);
+                    cardEl.classList.add('sideline-card');
+                    cardEl.style.zIndex = cardIndex; 
+                    stackEl.appendChild(cardEl);
+                });
+                
+                sidelineEl.appendChild(stackEl);
+            });
+            
+            const handEl = document.getElementById('hand-cards');
+            handEl.innerHTML = ''; 
+            const currentPlayer = gameState.players[gameState.currentPlayer];
+            
+            currentPlayer.hand.forEach((card, index) => {
+                const cardEl = createCardElement(card);
+                cardEl.dataset.index = index;
+                
+                if (gameState.selectedCards.includes(index)) {
+                    cardEl.classList.add('selected');
+                }
+                
+                if (!gameState.gameOver) { 
+                    cardEl.addEventListener('click', () => toggleCardSelection(index));
+                    cardEl.style.cursor = 'pointer';
+                } else {
+                    cardEl.style.cursor = 'default';
+                }
+
+                handEl.appendChild(cardEl);
+            });
+            
+            document.getElementById('player-name').textContent = currentPlayer.name;
+            document.getElementById('cards-left').textContent = currentPlayer.hand.length;
+            
+            document.getElementById('hint-text').textContent = gameState.hint;
+            
+            document.getElementById('player-info').className = currentPlayer.isNature ? 
+                'player-info' : 'player-info current-player';
+            
+            // Set disabled state of guess button based on current player's canGuess status
+            // The button is only enabled if it's the current player's turn AND they have the right to guess
+            document.getElementById('guess-rule-btn').disabled = !currentPlayer.canGuess || gameState.gameOver;
+
+            updatePlayControls(); // This call is important to set other button states
+        }
+
+        function createCardElement(card) {
+            const cardEl = document.createElement('div');
+            const cardColorClass = ['hearts', 'diamonds'].includes(card.suit) ? 'red' : 'black'; 
+            cardEl.className = `card ${cardColorClass}`;
+            
+            cardEl.innerHTML = `
+                <div class="card-corner top-left">${card.value}</div>
+                <div class="card-suit">${gameState.suitSymbols[card.suit]}</div>
+                <div class="card-corner bottom-right">${card.value}</div>
+            `;
+            
+            return cardEl;
+        }
+
+        function toggleCardSelection(index) {
+            console.log("toggleCardSelection called for index:", index);
+            if (gameState.gameOver) {
+                console.log("toggleCardSelection: Game is over, ignoring click.");
+                return;
+            }
+
+            const currentIndex = gameState.selectedCards.indexOf(index);
+            
+            if (currentIndex === -1) {
+                if (gameState.selectedCards.length < 5) { 
+                    gameState.selectedCards.push(index);
+                } else {
+                    addLogEntry("You can select a maximum of 5 cards to play at once (adjustable limit).");
+                }
+            } else {
+                gameState.selectedCards.splice(currentIndex, 1);
+            }
+            
+            updateGameUI(); // Calls updatePlayControls internally
+        }
+
+        function updatePlayControls() {
+            const playControls = document.getElementById('play-controls');
+            const playBtn = document.getElementById('play-selected-btn');
+            const clearBtn = document.getElementById('clear-selection-btn');
+            const noPlayBtn = document.getElementById('no-play-btn'); 
+            const guessRuleBtn = document.getElementById('guess-rule-btn'); // Get the guess rule button
+
+            const currentPlayer = gameState.players[gameState.currentPlayer];
+
+            // If game is over or it's Nature's turn, disable everything
+            if (gameState.gameOver || currentPlayer.isNature) {
+                playControls.style.display = 'none';
+                playBtn.disabled = true;
+                clearBtn.disabled = true;
+                noPlayBtn.disabled = true;
+                guessRuleBtn.disabled = true;
+                return;
+            }
+
+            // Always show play controls for a player's turn unless game is over
+            playControls.style.display = 'flex'; 
+
+            // IMPORTANT: guessRuleBtn's disabled state is handled by updateGameUI based on currentPlayer.canGuess.
+            // This function (updatePlayControls) will now *not* affect it here,
+            // allowing it to be enabled when currentPlayer.canGuess is true.
+
+            // Enable/disable play/clear/no-play buttons based on selected cards
+            // This logic now runs regardless of currentPlayer.canGuess
+            if (gameState.selectedCards.length > 0) {
+                playBtn.textContent = `Play Selected (${gameState.selectedCards.length})`;
+                playBtn.disabled = false; 
+                clearBtn.disabled = false; 
+                noPlayBtn.disabled = true; // Cannot declare no play if cards are selected
+            } else {
+                playBtn.textContent = `Play Selected (0)`;
+                playBtn.disabled = true; 
+                clearBtn.disabled = true; 
+                noPlayBtn.disabled = false; 
+            }
+            // The guessRuleBtn.disabled state is handled by updateGameUI, which calls this function.
+            // So its state is correctly set before this function runs.
+        }
+
+
+        function clearSelection() {
+            console.log("clearSelection called.");
+            if (gameState.gameOver) {
+                console.log("clearSelection: Game is over, ignoring click.");
+                return;
+            }
+
+            gameState.selectedCards = [];
+            updateGameUI(); // This will also call updatePlayControls
+        }
+
+        function playSelectedCards() {
+            console.log("playSelectedCards called.");
+            if (gameState.gameOver || gameState.selectedCards.length === 0) {
+                console.log("playSelectedCards: Game over or no cards selected. Ignoring.");
+                return;
+            }
+            
+            const currentPlayer = gameState.players[gameState.currentPlayer];
+            const lastCardOnMainline = gameState.mainline[gameState.mainline.length - 1]; 
+
+            gameState.selectedCards.sort((a, b) => a - b); // Sort ascending for validation order
+
+            let allCardsValid = true;
+            let currentTestMainline = [...gameState.mainline]; // Temp for testing sequence
+            
+            for (const cardIndex of gameState.selectedCards) {
+                const cardToPlay = currentPlayer.hand[cardIndex];
+                if (!nature.checkRule(currentTestMainline, cardToPlay)) {
+                    allCardsValid = false;
+                    break; 
+                }
+                currentTestMainline.push(cardToPlay); 
+            }
+
+            const playedCards = [];
+            gameState.selectedCards.sort((a, b) => b - a); // Sort descending for removal from hand
+            for (const index of gameState.selectedCards) {
+                playedCards.push(currentPlayer.hand.splice(index, 1)[0]);
+            }
+            
+            if (allCardsValid) {
+                gameState.mainline.push(...playedCards); 
+                addLogEntry(`${currentPlayer.name} played ${playedCards.length} cards (<span style="color: var(--valid);">all correct</span>).`); 
+                
+                currentPlayer.canGuess = true; // Player earns the right to guess
+                addLogEntry(`${currentPlayer.name} has the right to guess the rule!`); 
+
+                if (currentPlayer.hand.length === 0) {
+                    endGame(currentPlayer, 'cardsGone'); 
+                    return;
+                }
+                // Turn does NOT automatically advance on correct play. Player can choose to guess or play more.
+            } else {
+                gameState.sidelineStacks.push(playedCards); 
+                
+                if (gameState.deck.length > 0) { 
+                    const penaltyCount = playedCards.length; 
+                    for (let i = 0; i < penaltyCount; i++) {
+                        if (gameState.deck.length > 0) {
+                            currentPlayer.hand.push(dealCard()); 
+                        } else {
+                            addLogEntry("Deck is empty, no more penalty cards can be drawn!");
+                            break;
+                        }
+                    }
+                }
+                
+                addLogEntry(`${currentPlayer.name} played ${playedCards.length} cards (<span style="color: var(--invalid);">incorrect</span> - drew ${playedCards.length} penalty card${playedCards.length !== 1 ? 's' : ''}).`); 
+                currentPlayer.canGuess = false; 
+                nextPlayer(); // Turn advances on incorrect play
+            }
+
+            gameState.selectedCards = []; 
+            updateGameUI(); 
+        }
+
+function declareNoPlay() {
+    console.log("declareNoPlay called.");
+    if (gameState.gameOver) return;
+
+    const currentPlayer = gameState.players[gameState.currentPlayer];
+    const lastCardOnMainline = gameState.mainline[gameState.mainline.length - 1]; 
+    
+    const validCards = currentPlayer.hand.filter(card => 
+        nature.checkRule(gameState.mainline, card) 
+    );
+    
+    if (validCards.length > 0) { // Player was wrong
+        const randomValidCard = validCards[Math.floor(Math.random() * validCards.length)]; 
+        const cardIndexInHand = currentPlayer.hand.indexOf(randomValidCard); 
+        
+        if (cardIndexInHand !== -1) {
+            currentPlayer.hand.splice(cardIndexInHand, 1);
+        }
+        gameState.mainline.push(randomValidCard); 
+        
+        if (gameState.deck.length > 0) { 
+            currentPlayer.hand.push(dealCard()); 
+            addLogEntry(`${currentPlayer.name} <span style="color: var(--invalid);">incorrectly declared no play.</span> Nature played ${randomValidCard.value}${gameState.suitSymbols[randomValidCard.suit]} and ${currentPlayer.name} drew 1 penalty card.`);
+        } else {
+            addLogEntry(`${currentPlayer.name} <span style="color: var(--invalid);">incorrectly declared no play.</span> Nature played ${randomValidCard.value}${gameState.suitSymbols[randomValidCard.suit]}, but deck is empty for penalty.`);
+        }
+        currentPlayer.canGuess = false; 
+        nextPlayer(); 
+    } else { // Player was right
+        addLogEntry(`${currentPlayer.name} <span style="color: var(--valid);">correctly declared no play.</span>`); 
+        currentPlayer.canGuess = true; 
+        addLogEntry(`${currentPlayer.name} has the right to guess the rule!`); 
+
+        if (currentPlayer.hand.length === 1) { 
+            const lastCard = currentPlayer.hand.pop();
+            gameState.deck.unshift(lastCard); 
+            addLogEntry(`Player's last card (${lastCard.value}${gameState.suitSymbols[lastCard.suit]}) returned to deck.`);
+            endGame(currentPlayer, 'cardsGone'); 
+            return;
+        } else { 
+            // Store the current hand size before reshuffling
+            const currentHandSize = currentPlayer.hand.length;
+            
+            // Return all cards to deck
+            const cardsToReshuffle = [...currentPlayer.hand]; 
+            currentPlayer.hand = []; 
+            gameState.deck.push(...cardsToReshuffle); 
+            shuffleDeck(gameState.deck); 
+
+            // Calculate new hand size (current hand size minus one)
+            const newHandSize = Math.max(1, currentHandSize - 1); // Ensure at least 1 card
+            currentPlayer.currentHandSize = newHandSize; 
+
+            // Deal new cards
+            if (gameState.deck.length >= newHandSize) {
+                currentPlayer.hand = gameState.deck.splice(0, newHandSize);
+                addLogEntry(`${currentPlayer.name}'s hand reshuffled. Dealt new hand of ${newHandSize} cards (previous hand had ${currentHandSize} cards).`);
+            } else {
+                addLogEntry(`Deck too small to deal new hand of ${newHandSize} cards to ${currentPlayer.name}. Dealing all remaining cards.`);
+                currentPlayer.hand = gameState.deck.splice(0, gameState.deck.length);
+                currentPlayer.currentHandSize = currentPlayer.hand.length; 
+            }
+        }
+        // Turn does NOT automatically advance on correct declaration. Player can choose to guess.
+    }
+    
+    updateGameUI(); 
+}
+        function showRuleGuessModal() {
+            if (gameState.gameOver) return;
+
+            const modal = document.getElementById('rule-guess-modal');
+            const optionsContainer = document.getElementById('rule-options');
+            
+            optionsContainer.innerHTML = '';
+            
+            const allOptions = [gameState.rule]; 
+            
+            const availableWrongOptions = wrongOptions.filter(wo => wo.name !== gameState.rule.name);
+            const numWrongOptions = Math.min(4, availableWrongOptions.length);
+            const shuffledWrong = [...availableWrongOptions].sort(() => 0.5 - Math.random()).slice(0, numWrongOptions);
+            
+            allOptions.push(...shuffledWrong);
+            const shuffledOptions = [...allOptions].sort(() => 0.5 - Math.random());
+            
+            shuffledOptions.forEach((option) => {
+                const optionEl = document.createElement('div');
+                optionEl.className = 'rule-option';
+                optionEl.dataset.ruleName = option.name; 
+                optionEl.dataset.description = option.description; 
+                optionEl.innerHTML = `
+                    <strong>${option.name}</strong>
+                    <p>${option.description}</p>
+                `;
+                
+                optionEl.addEventListener('click', () => {
+                    document.querySelectorAll('.rule-option').forEach(el => el.classList.remove('selected'));
+                    optionEl.classList.add('selected');
+                });
+                
+                optionsContainer.appendChild(optionEl);
+            });
+            
+            modal.style.display = 'flex';
+        }
+
+        function hideRuleGuessModal() {
+            document.getElementById('rule-guess-modal').style.display = 'none';
+            document.querySelectorAll('.rule-option').forEach(el => el.classList.remove('selected')); 
+        }
+
+        function submitRuleGuess() {
+            if (gameState.gameOver) return;
+
+            const selectedOption = document.querySelector('.rule-option.selected');
+            if (!selectedOption) {
+                alert("Please select a rule before submitting your guess!"); 
+                return;
+            }
+            
+            const selectedRuleName = selectedOption.dataset.ruleName; 
+            hideRuleGuessModal(); 
+            
+            const currentPlayer = gameState.players[gameState.currentPlayer];
+            currentPlayer.canGuess = false; 
+
+            if (selectedRuleName === gameState.rule.name) { 
+                addLogEntry(`${currentPlayer.name} <span style="color: var(--valid);">correctly guessed the rule!</span>`);
+                endGame(currentPlayer, 'ruleGuess'); 
+            } else {
+                addLogEntry(`${currentPlayer.name} made an <span style="color: var(--invalid);">incorrect rule guess.</span>`); 
+                
+                if (gameState.deck.length > 0) {
+                    currentPlayer.hand.push(dealCard()); 
+                    addLogEntry(`${currentPlayer.name} drew 1 penalty card for incorrect guess.`);
+                } else {
+                    addLogEntry(`Deck is empty, no penalty card for ${currentPlayer.name}.`);
+                }
+                nextPlayer(); 
+            }
+            updateGameUI(); 
+        }
+
+        function nextPlayer() {
+            if (gameState.gameOver) return;
+
+            // The 'canGuess' flag is now managed by the specific actions (correct/incorrect play/declare, or guessing).
+            // This function simply advances the current player.
+            // It no longer resets canGuess of the player whose turn just ended, that's done by the action functions.
+
+            do {
+                gameState.currentPlayer = (gameState.currentPlayer + 1) % gameState.players.length;
+            } while (gameState.players[gameState.currentPlayer].isNature); 
+            
+            gameState.selectedCards = []; 
+            
+            updateGameUI(); 
+            addLogEntry(`${gameState.players[gameState.currentPlayer].name}, it's your turn.`);
+        }
+
+        function calculateAndDisplayScores(winner, winReason) {
+            let maxPlayerScore = 0;
+            const scoreBoardEl = document.getElementById('score-board');
+            scoreBoardEl.innerHTML = '<h3>Final Scores</h3>'; 
+
+            gameState.players.forEach(player => {
+                if (!player.isNature) { 
+                    let playerScore = 12 - player.hand.length; 
+                    let bonusMessage = '';
+
+                    if (winReason === 'ruleGuess' && winner && winner.name === player.name) {
+                        playerScore += 6; 
+                        bonusMessage = ' (+6 for correct rule guess)';
+                    } else if (winReason === 'cardsGone' && winner && winner.name === player.name) {
+                        playerScore += 3; 
+                        bonusMessage = ' (+3 for clearing hand)';
+                    }
+                    player.score = playerScore;
+                    maxPlayerScore = Math.max(maxPlayerScore, playerScore);
+
+                    const scoreItemEl = document.createElement('div');
+                    scoreItemEl.className = 'score-item';
+                    scoreItemEl.innerHTML = `<span>${player.name}:</span> <span>${player.score} points${bonusMessage}</span>`;
+                    scoreBoardEl.appendChild(scoreItemEl);
+                }
+            });
+
+            const naturePlayer = gameState.players.find(p => p.isNature);
+            if (naturePlayer) {
+                naturePlayer.score = maxPlayerScore; 
+                const scoreItemEl = document.createElement('div');
+                scoreItemEl.className = 'score-item';
+                scoreItemEl.innerHTML = `<span>Nature:</span> <span>${naturePlayer.score} points (tied with highest player)</span>`;
+                scoreBoardEl.appendChild(scoreItemEl);
+            }
+        }
+
+        function endGame(winner = null, winReason = null) {
+            console.log("endGame: Game is over.");
+            gameState.gameOver = true;
+            
+            // Explicitly disable all controls when game is over
+            document.getElementById('no-play-btn').disabled = true;
+            document.getElementById('guess-rule-btn').disabled = true;
+            document.getElementById('play-selected-btn').disabled = true;
+            document.getElementById('clear-selection-btn').disabled = true;
+            
+            updateGameUI(); 
+
+            const gameOverModal = document.getElementById('game-over-modal');
+            const gameOverTitle = document.getElementById('game-over-title');
+            const gameOverMessage = document.getElementById('game-over-message');
+            const revealedRuleDescription = document.getElementById('revealed-rule-description');
+
+            if (winner) {
+                gameOverTitle.innerHTML = `Experiment Complete! <span style="color: var(--accent);">${winner.name} wins!</span>`;
+                gameOverMessage.textContent = `Congratulations, ${winner.name}! You successfully discovered Nature's secret rule.`;
+                addLogEntry(`Experiment complete! ${winner.name} wins!`);
+            } else {
+                gameOverTitle.innerHTML = `Experiment Complete! <span style="color: var(--invalid);">Nature's rule remains a mystery!</span>`;
+                gameOverMessage.textContent = "No one managed to figure out the rule this time. Better luck next experiment!";
+                addLogEntry("Experiment complete! Nature's rule remains a mystery!");
+            }
+            revealedRuleDescription.textContent = gameState.rule.description;
+            addLogEntry(`The secret rule was: <strong>${gameState.rule.description}</strong>`);
+            
+            calculateAndDisplayScores(winner, winReason);
+
+            gameOverModal.style.display = 'flex'; 
+        }
+
+        function restartGame() {
+            console.log("restartGame: Restarting...");
+            document.getElementById('game-over-modal').style.display = 'none'; 
+            initGame(); 
+        }
+
+        function dealCard() {
+            if (gameState.deck.length > 0) {
+                return gameState.deck.pop();
+            } else {
+                addLogEntry("Deck is empty! Cannot deal more cards.");
+                return null;
+            }
+        }
+
+        function addLogEntry(text) {
+            const logEl = document.getElementById('log-entries');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = text; 
+            logEl.prepend(entry); 
+            if (logEl.children.length > 20) { 
+                logEl.removeChild(logEl.lastChild);
+            }
+        }
+
+        // Initialize the game when the DOM is fully loaded
+        document.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
